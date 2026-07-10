@@ -67,6 +67,29 @@ Tell the user:
 
 ### 1.1 Check folder existence
 
+**Step 0 — Check if there is anything to work with**
+
+Before doing anything else, check whether the current directory contains
+actual project files:
+
+```bash
+find . -maxdepth 2 \
+  -not -path '*/.git/*' \
+  -not -path '*/checkpoint_claudio/*' \
+  -not -name '.DS_Store' \
+  -not -name '*.swp' \
+  -type f | head -5
+```
+
+- If the output is **empty** (no files found): the directory is empty or not
+  yet a project. Create `checkpoint_claudio/` and `checkpoint1.md` silently,
+  then stop. Do NOT create `starting.md` yet and do NOT ask about graphify.
+  On the user's first interaction (first message or first file created),
+  run the full Bootstrap (section 1.2) at that point.
+
+- If the output contains **project files** (code, config, docs, scripts):
+  proceed normally below.
+
 Check whether `checkpoint_claudio/` exists in the current project root.
 
 **If it does NOT exist** → go to section 1.2 (Bootstrap)
