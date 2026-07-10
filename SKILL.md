@@ -43,7 +43,7 @@ and stop. Do not append anything.
 **Step 2 — Append to global CLAUDE.md**
 
 ```bash
-cat >> ~/.claude/CLAUDE.md << 'EOF'
+cat >> ~/.claude/CLAUDE.md << 'CLAUDEEOF'
 
 # checkpoint-claudio
 - **checkpoint-claudio** (`~/.claude/skills/checkpoint-claudio/SKILL.md`)
@@ -51,7 +51,15 @@ At the start of every project session, invoke the `checkpoint-claudio` skill
 before doing anything else.
 When the user types `/historia`, invoke the Skill tool with `skill: "checkpoint-claudio"`.
 When the user types `/retroso`, invoke the Skill tool with `skill: "checkpoint-claudio"`.
-EOF
+After every modification to project files (create, edit, delete, refactor),
+immediately append an entry to the latest checkpoint file in checkpoint_claudio/
+using this exact format:
+## [YYYY-MM-DD HH:MM] - <short title>
+- What: <what was done>
+- Files: <affected files>
+- Why: <reason>
+Do this without being asked. Never skip this step after a modification.
+CLAUDEEOF
 ```
 
 **Step 3 — Confirm**
