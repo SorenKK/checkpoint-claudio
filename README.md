@@ -20,7 +20,7 @@ Integrates with [graphify](https://github.com/safishamsi/graphify) for faster co
 ```bash
 mkdir -p ~/.claude/skills/checkpoint-claudio
 curl -o ~/.claude/skills/checkpoint-claudio/SKILL.md \
-  https://raw.githubusercontent.com/frapocket/checkpoint-claudio/main/SKILL.md
+  https://raw.githubusercontent.com/SorenKK/checkpoint-claudio/main/SKILL.md
 ```
 
 Then open Claude Code in any folder and run:The skill self-registers in your `~/.claude/CLAUDE.md` automatically.
