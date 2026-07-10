@@ -25,9 +25,12 @@ Optionally uses graphify to explore the codebase faster.
 
 Triggered by: `/checkpoint-claudio install`
 
-Self-registers this skill in the user's global `~/.claude/CLAUDE.md` so that
-it triggers automatically at the start of every project session.
-Run this once after copying SKILL.md to `~/.claude/skills/checkpoint-claudio/`.
+Installs everything needed for checkpoint-claudio to work automatically:
+1. Registers the skill in `~/.claude/CLAUDE.md`
+2. Installs the hook script in `~/.claude/hooks/`
+3. Adds the `UserPromptSubmit` hook to `~/.claude/settings.json`
+
+Run this once after copying the skill folder to `~/.claude/skills/checkpoint-claudio/`.
 
 ### Steps
 
@@ -37,8 +40,7 @@ Run this once after copying SKILL.md to `~/.claude/skills/checkpoint-claudio/`.
 grep -q "checkpoint-claudio" ~/.claude/CLAUDE.md && echo "ALREADY_REGISTERED" || echo "NOT_FOUND"
 ```
 
-If output is `ALREADY_REGISTERED`: tell the user the skill is already registered
-and stop. Do not append anything.
+If `ALREADY_REGISTERED`: tell the user and stop. Do not proceed.
 
 **Step 2 — Append to global CLAUDE.md**
 
@@ -51,22 +53,78 @@ At the start of every project session, invoke the `checkpoint-claudio` skill
 before doing anything else.
 When the user types `/historia`, invoke the Skill tool with `skill: "checkpoint-claudio"`.
 When the user types `/retroso`, invoke the Skill tool with `skill: "checkpoint-claudio"`.
-After every modification to project files (create, edit, delete, refactor),
-immediately append an entry to the latest checkpoint file in checkpoint_claudio/
-using this exact format:
-## [YYYY-MM-DD HH:MM] - <short title>
-- What: <what was done>
-- Files: <affected files>
-- Why: <reason>
-Do this without being asked. Never skip this step after a modification.
 CLAUDEEOF
 ```
 
-**Step 3 — Confirm**
+**Step 3 — Install the hook script**
+
+```bash
+mkdir -p ~/.claude/hooks
+cp ~/.claude/skills/checkpoint-claudio/hooks/checkpoint-reminder.sh \
+   ~/.claude/hooks/checkpoint-reminder.sh
+chmod +x ~/.claude/hooks/checkpoint-reminder.sh
+```
+
+**Step 4 — Add UserPromptSubmit hook to settings.json**
+
+Read `~/.claude/settings.json`. Check if `UserPromptSubmit` already contains
+`checkpoint-reminder.sh`:
+
+```bash
+grep -q "checkpoint-reminder" ~/.claude/settings.json && echo "HOOK_EXISTS" || echo "HOOK_MISSING"
+```
+
+If `HOOK_EXISTS`: skip this step.
+
+If `HOOK_MISSING`: use Python to inject the hook safely without breaking
+the existing JSON:
+
+```bash
+python3 - << 'PYEOF'
+import json, sys
+from pathlib import Path
+
+settings_path = Path.home() / '.claude' / 'settings.json'
+settings = json.loads(settings_path.read_text()) if settings_path.exists() else {}
+
+hooks = settings.setdefault('hooks', {})
+submit = hooks.setdefault('UserPromptSubmit', [])
+
+new_hook = {
+    "hooks": [
+        {
+            "type": "command",
+            "command": str(Path.home() / '.claude' / 'hooks' / 'checkpoint-reminder.sh'),
+            "timeout": 5
+        }
+    ]
+}
+
+# Avoid duplicates
+already = any(
+    any(h.get('command', '').endswith('checkpoint-reminder.sh')
+        for h in entry.get('hooks', []))
+    for entry in submit
+)
+
+if not already:
+    submit.append(new_hook)
+    settings_path.write_text(json.dumps(settings, indent=2))
+    print('Hook added to settings.json')
+else:
+    print('Hook already present in settings.json')
+PYEOF
+```
+
+**Step 5 — Confirm**
 
 Tell the user:
-> "checkpoint-claudio registered in ~/.claude/CLAUDE.md.
-> The skill will now activate automatically at the start of every project session.
+> "checkpoint-claudio installed:
+> - CLAUDE.md: registered
+> - hooks/checkpoint-reminder.sh: installed
+> - settings.json: UserPromptSubmit hook added
+>
+> Restart Claude Code to activate the hook.
 > Commands available: /historia, /retroso."
 
 ---
